@@ -1,0 +1,11 @@
+{
+  "top": "paired",
+  "OUT": 32,
+  "D": 79,
+  "CLK": 79,
+  "mapped_cells": 1711,
+  "post_cells": 1757,
+  "mapped_um2": 170.61516,
+  "post_um2": 175.71816,
+  "unmatched": 0
+}

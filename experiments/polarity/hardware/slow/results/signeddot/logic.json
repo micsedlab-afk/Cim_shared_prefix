@@ -1,0 +1,11 @@
+{
+  "top": "signeddot",
+  "OUT": 32,
+  "D": 53,
+  "CLK": 53,
+  "mapped_cells": 1836,
+  "post_cells": 1882,
+  "mapped_um2": 172.4814,
+  "post_um2": 179.39232,
+  "unmatched": 0
+}

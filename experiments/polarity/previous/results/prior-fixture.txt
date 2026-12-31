@@ -1,0 +1,2 @@
+path16 mode=0 waves=2048 ticks=360809 first_sum=536 max_interval=176 output_stalls=0 PASS
+path16 mode=1 waves=64 ticks=17637 first_sum=618 max_interval=292 output_stalls=38 PASS

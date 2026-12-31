@@ -1,0 +1,6 @@
+fused mode=0 waves=2048 ticks=360809 first_in=171 first_sum=536 max_interval=176 mean_gap=176 output_stalls=0 PASS
+fused mode=1 waves=64 ticks=17627 first_in=227 first_sum=677 max_interval=292 mean_gap=269.032 output_stalls=29 PASS
+fused mode=2 waves=64 ticks=11627 first_in=173 first_sum=538 max_interval=176 mean_gap=176 output_stalls=0 PASS
+fused mode=3 waves=64 ticks=11663 first_in=176 first_sum=541 max_interval=177 mean_gap=176.524 output_stalls=0 PASS
+fused mode=4 waves=64 ticks=12039 first_in=182 first_sum=547 max_interval=183 mean_gap=182.397 output_stalls=0 PASS
+fused mode=5 waves=64 ticks=12873 first_in=195 first_sum=560 max_interval=196 mean_gap=195.429 output_stalls=0 PASS

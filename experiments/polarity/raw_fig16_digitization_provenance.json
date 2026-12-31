@@ -1,0 +1,61 @@
+{
+  "schema": "sinangil_fig16_digitization_v1",
+  "source_pdf_sha256": "3c1674088344b47d9255fcdbe8edf5a6b6ba060c6a16da6cebf6948bdcf39eef",
+  "source_pdf_path": "sources/sinangil7nm/sinangil_jssc_2021.pdf",
+  "source_locator": "PDF page 8, printed page 195, Fig. 16(a), nominal pulsewidth blue curve",
+  "source_classification": "Section V-B calls the curve simulated; plot legend says experimental. Model use is simulated; no measured-silicon label is assigned.",
+  "render_command": "pdftoppm -f 8 -l 8 -r 300 -png -singlefile <source_pdf> <output_stem>",
+  "render_tool": "Poppler pdftoppm 20.11.0",
+  "rendered_page_sha256": "e1df474bf9446943ca22b3f8536eef08e8a77f5be0b47a12f7bdf59ed43eb176",
+  "rendered_page_size_px": [
+    2550,
+    3301
+  ],
+  "figure_crop_xyxy_px": [
+    290,
+    240,
+    693,
+    593
+  ],
+  "axis_calibration": {
+    "x_np_0_px": 312,
+    "x_np_224_px": 638,
+    "x_axis_display_bounds_np": [
+      0,
+      256
+    ],
+    "y_0_mv_px": 573,
+    "y_800_mv_px": 283,
+    "pixel_to_np": "(x - 312) * 224 / 326",
+    "pixel_to_delta_vbl_mv": "(573 - y) * 800 / 290",
+    "blue_curve_marker_np": [
+      0,
+      16,
+      32,
+      48,
+      64,
+      80,
+      96,
+      112,
+      128,
+      144,
+      160,
+      176,
+      192,
+      208,
+      224,
+      240
+    ],
+    "digitized_support_np": [
+      0,
+      240
+    ]
+  },
+  "method": "At each 16-pulse marker, sample x within 3 pixels of calibrated center and y=307..578. Select blue pixels with R<95, 45<G<170, B>90, B>R+25, B>G+5; use median y. Round ΔVBL to 0.001 mV.",
+  "operator": "Codex scripted color segmentation, checked against the local page rendering and source text",
+  "date": "2026-09-19",
+  "resolution": "Approximate extraction uncertainty ±1.5 px in y, or ±4.2 mV; this is digitization resolution, not device variability.",
+  "neff_conversion": "N_eff = ΔVBL / (670 mV / 192 pulses). The 670 mV and 192-pulse linear-fit anchor are approximate values stated in the paragraph below Fig. 16(a); no blue point is forced to an anchor.",
+  "csv_sha256": "f7618cb47663021f4f3bc70025d0abdb40ac0f98baf57cc187b48aa5868d8bb9",
+  "interpolation": "Piecewise linear between extracted points only; outside [0,240] raises Fig16DomainError."
+}

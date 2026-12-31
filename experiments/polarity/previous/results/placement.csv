@@ -1,0 +1,6 @@
+block,setup_ps,placed_um2,start,end
+fused_maxrow,-1949.6777,572,tail,top[10]
+pipe_maxrow,-243.3533,710,tail,u7708
+late_maxrow,9.9983,694,data[10],u7835
+fused_kfile,-250.8094,2400,r[0],dout[87]
+select_kfile,95.1418,2209,w[1],u14573

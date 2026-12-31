@@ -1,0 +1,11 @@
+{
+  "top": "polarity",
+  "OUT": 64,
+  "D": 64,
+  "CLK": 64,
+  "mapped_cells": 192,
+  "post_cells": 336,
+  "mapped_um2": 29.85984,
+  "post_um2": 45.21258,
+  "unmatched": 0
+}

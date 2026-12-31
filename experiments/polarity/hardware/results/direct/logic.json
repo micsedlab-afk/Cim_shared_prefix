@@ -1,0 +1,11 @@
+{
+  "top": "direct",
+  "OUT": 32,
+  "D": 79,
+  "CLK": 79,
+  "mapped_cells": 1933,
+  "post_cells": 1968,
+  "mapped_um2": 192.19356,
+  "post_um2": 196.27596,
+  "unmatched": 0
+}
