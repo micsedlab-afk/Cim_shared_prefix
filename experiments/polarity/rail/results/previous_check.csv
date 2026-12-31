@@ -1,0 +1,13 @@
+arm,metric,mean,max_abs
+dense,kl,0.0,0.0
+dense,nll,0.0,0.0
+dense,agree,0.0,0.0
+dense,correct,0.0,0.0
+old,kl,0.0,0.0
+old,nll,0.0,0.0
+old,agree,0.0,0.0
+old,correct,0.0,0.0
+rdigital,kl,0.0,0.0
+rdigital,nll,0.0,0.0
+rdigital,agree,0.0,0.0
+rdigital,correct,0.0,0.0

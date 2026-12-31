@@ -1,0 +1,4 @@
+PASS exhaustive pairs=327680 different=56040 clipped=0 stalls=0 held_valid=0 half_ties_both=0
+PASS random_extreme pairs=300000 different=29309 clipped=146730 stalls=37615 held_valid=35436 half_ties_both=37546
+PASS ../build/1661_01.bin pairs=81920 different=10074 clipped=0 stalls=16542 held_valid=16538 half_ties_both=254
+PASS ../build/1228_01.bin pairs=81920 different=10880 clipped=0 stalls=16338 held_valid=16337 half_ties_both=40

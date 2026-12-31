@@ -1,0 +1,9 @@
+# Fixed analysis plan, 31 December 2026
+
+Keep all 41 post-RoPE transforms and the H7 row assignment from commit 1704816. The four ADC outputs are unsigned four-bit codes. Map code 15 to 15+b in each unsigned partial, then take the signed difference. A code equal to 15 does not prove clipping. Use no overflow flag. Fit the digital gain and analog full scale separately for each active group.
+
+Compare 240 candidates per group in each arm. The uniform baseline searches 24 scales by ten gains. The endpoint policy searches the nested 12 scales by four gains by b in 0..4. Select on attention output MSE versus the exact rotated Q4/K4 dot, with dense V and identical dense edge rows, across the previous eight calibration windows at positions 0 and 8. Also fit against dense outputs as a sensitivity check. Reuse no test targets in the search.
+
+The primary endpoint is the paired difference in attention output MSE versus the exact rotated Q4/K4 reference under common dense states across the 16 held-out passages, first and ninth continuation inputs. The main propagation endpoint is forward next-token KL from the dense decoder over 16 teacher-forced positions. Report the paired effects versus the independently optimized uniform baseline. Also report KL from the rotated digital distribution, NLL, the prior rotated control, and removal of the correction while freezing the chosen scale and gain. Secondary tests are descriptive.
+
+The new passages are odd multiples of 4096 tokens at offsets 1 through 15 in books 1228 and 1661. They have no token-position overlap with the even windows used in the prior experiment. They are in the same books. Use paired passage resampling, eight draws per book and 50,000 replications, seed 22741. No independence claim across tokens, heads or repeated book samples. The previous even panel remains a separate replication.
