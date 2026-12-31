@@ -1,0 +1,82 @@
+[
+  {
+    "window": "1342_20",
+    "start": 81920,
+    "sha256": "963c98a7717324072567a2a805f6459eb01c3fb35843849d5c64ec0037d4cc7b"
+  },
+  {
+    "window": "1342_21",
+    "start": 86016,
+    "sha256": "3b9c43e990a536e64e123facb045e0097faf3c861592cd4f1647a3ab55c39449"
+  },
+  {
+    "window": "1342_22",
+    "start": 90112,
+    "sha256": "5c073dde79650ba2113eb3ae5aab3b50c2f9fd260010e142afa7dc54ee024f4a"
+  },
+  {
+    "window": "1342_23",
+    "start": 94208,
+    "sha256": "7f72133103357e8175d01f986572fc87ae6cef3f4d451859be1b18dd03c2264e"
+  },
+  {
+    "window": "1342_24",
+    "start": 98304,
+    "sha256": "289cabeca812ac3d5544f651b8edd0c49382e53b8d823126349f88e7a6393c3b"
+  },
+  {
+    "window": "1342_25",
+    "start": 102400,
+    "sha256": "4baae50ef3f5a821a1cb158c421e57ad8512c7f213dab0ccd92bff46c739d799"
+  },
+  {
+    "window": "1342_26",
+    "start": 106496,
+    "sha256": "21c6fbf308b4110b893383853c5b1fee00ecff891a8aa0977ff771046c6c6ab0"
+  },
+  {
+    "window": "1342_27",
+    "start": 110592,
+    "sha256": "145b648e10e04fb7b11c43fc689b072fe964746ef37fe28c88d70868d889cc9b"
+  },
+  {
+    "window": "2701_16",
+    "start": 65536,
+    "sha256": "b148e037fee7f172d0b42d885a81790ca35025cb6625cc49cb2d83110adbbbfb"
+  },
+  {
+    "window": "2701_17",
+    "start": 69632,
+    "sha256": "6988818b737604bddf2b0bd6a1c32e44b6fa88dcf91e130ebcb3a64c8df96e1a"
+  },
+  {
+    "window": "2701_18",
+    "start": 73728,
+    "sha256": "37ff17d0159687248d71efb8f17746596ddf733a1cbf330394bbe6d54c94b327"
+  },
+  {
+    "window": "2701_19",
+    "start": 77824,
+    "sha256": "a6e635026b8d440797260e89d3d850231769da13b607312829b5db404d670b72"
+  },
+  {
+    "window": "2701_20",
+    "start": 81920,
+    "sha256": "94d10638cfe8cada242fa172ebde87fbdb2dca6289fb6c53619e9333954e7d33"
+  },
+  {
+    "window": "2701_21",
+    "start": 86016,
+    "sha256": "5629f380db98b0c5b6a418cc6f0c875151598ee55958a4855b475eb2fb021656"
+  },
+  {
+    "window": "2701_22",
+    "start": 90112,
+    "sha256": "4e9e6a44140eca4936eca9b8e9d53893b07108778ec35e2674eeebb2fad96f4a"
+  },
+  {
+    "window": "2701_23",
+    "start": 94208,
+    "sha256": "3be2965b4578dee7ec86d6ca87e4c4a078e73fd39a2a5a5aecae6f99e0085422"
+  }
+]

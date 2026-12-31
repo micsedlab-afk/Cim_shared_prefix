@@ -12,8 +12,13 @@ case "${1:-audit}" in
  for f in path wide;do g++ -O3 -march=native -std=c++17 -fopenmp -fPIC -shared scripts/$f.cc -o build/$f.so;done
  python scripts/fit.py
  python scripts/score.py
- python scripts/mechanism.py
- python scripts/analyze.py;;
+ CPUS=1 OMP_NUM_THREADS=1 python scripts/extra.py
+ CPUS=1 OMP_NUM_THREADS=1 python scripts/stress.py
+ REFIT_ROTATION=1 CPUS=1 OMP_NUM_THREADS=1 python scripts/rotation.py
+ CPUS=1 OMP_NUM_THREADS=1 python scripts/ablation.py
+ CPUS=1 OMP_NUM_THREADS=1 python scripts/extended.py
+ CPUS=1 OMP_NUM_THREADS=1 python scripts/extended.py --factorial
+ bash run.sh audit;;
  hardware)
  cd hardware
  bash scripts/check.sh
@@ -27,12 +32,17 @@ case "${1:-audit}" in
  python scripts/logic.py direct signeddot offsetdot polarity corrected paired
  (cd slow && python ../scripts/logic.py signeddot direct)
  python scripts/collect.py;;
+ replay)
+ cd hardware
+ bash scripts/replay.sh;;
  trace)
  cd hardware
  bash scripts/trace.sh;;
  audit)
  python scripts/proof.py
  python scripts/analyze.py
+ python scripts/controls.py
+ python scripts/compare.py
  python scripts/verify.py;;
- *) echo 'choose fetch, model, hardware, trace or audit';exit 2;;
+ *) echo 'choose fetch, model, hardware, trace, replay or audit';exit 2;;
 esac

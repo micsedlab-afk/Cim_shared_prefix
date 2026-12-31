@@ -17,8 +17,11 @@ def digital(z,fs,sq,sk,V,su,sv,ids,arms,keep,offset,exact=True):
  assert sh.max()<=7
  sh[t.tensor([not a.endswith('R') for a in arms])]=0
  clips=t.empty((n,M*2),dtype=t.int)
- f10=(fs*10).round().int() if exact else t.zeros(n,dtype=t.int)
- if exact:assert ((fs*10-f10).abs()<1e-8).all() and (f10>0).all()
+ # Half-tenth ranges use twice the numerator and denominator for the same integer division.
+ fac=2 if exact and ((fs*10-(fs*10).round()).abs()>1.e-8).any() else 1
+ f10=(fs*(10*fac)).round().int() if exact else t.zeros(n,dtype=t.int)
+ if fac==2:z=z*2
+ if exact:assert ((fs*(10*fac)-f10).abs()<1e-8).all() and (f10>0).all()
  fn=widelib.wide if wide else lib.scaled
  clip=fn(ptr(f10),ptr(keep),ptr(sh),ptr(clips),ptr(z),ptr(q),ptr(k),ptr(lut),M,n,ptr(out),ptr(peak),ptr(log),ptr(ex))
  if wide and 0 in ids and not (C/'fixture.npz').exists():

@@ -25,3 +25,24 @@ assert Path('hardware/results/check.txt').read_text().startswith('PASS tiles=819
 t=Path('hardware/results/trace.txt').read_text()
 for i in [0,1]:assert f'PASS mode={i} tile_columns=10496 terms=10747904' in t
 print('PASS choices, digitization, 30 STA checks, simulation receipts')
+# Check the linked placement and mechanism records, including the paired counterfactual.
+mech=rows('results/mechanism')
+for i in mech:
+ n=int(i['total'])
+ assert 0<=int(i['nominal_only_gt2'])<=int(i['clipped_gt2'])<=int(i['beyond2'])<=int(i['changed'])<=n
+ assert int(i['clipped_gt2'])<=int(i['clipped'])<=n and int(i['peak'])<=240
+ assert int(i['beyond2'])-int(i['nominal_only_gt2'])<=int(i['unbounded_gt2'])
+ab=rows('results/ablation')
+for i in ab:
+ n=int(i['total'])
+ assert 0<=int(i['erased'])<=int(i['nonzero'])<=n and int(i['opposite'])+int(i['erased'])<=int(i['nonzero'])
+ assert 0<=int(i['saturated'])<=n and int(i['max_delta'])<=30
+for label in ['extra','factor']:
+ q=rows('results/'+label+'_diag')
+ assert len(q)==16*6*41 and max(int(i['batch_max'])for i in q)<=240
+ assert not sum(int(i['clip'])+int(i['coeff'])for i in q)
+for a in rows('results/split_means'):
+ if a['arm']=='aligned':continue
+ b=next(i for i in rows('results/control_means')if i['panel']==a['panel']and i['arm']==a['arm'])
+ assert abs(float(a['mse'])-float(b['mse']))<1e-7
+print('PASS paired counterfactual counts, matched arms and error decomposition')

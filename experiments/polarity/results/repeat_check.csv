@@ -1,0 +1,17 @@
+arm,metric,delta,largest
+dense,kl,0.0,0.0
+dense,nll,0.0,0.0
+dense,agree,0.0,0.0
+dense,correct,0.0,0.0
+scale,kl,0.0,0.0
+scale,nll,0.0,0.0
+scale,agree,0.0,0.0
+scale,correct,0.0,0.0
+joint,kl,0.0,0.0
+joint,nll,0.0,0.0
+joint,agree,0.0,0.0
+joint,correct,0.0,0.0
+digital,kl,0.0,0.0
+digital,nll,0.0,0.0
+digital,agree,0.0,0.0
+digital,correct,0.0,0.0
