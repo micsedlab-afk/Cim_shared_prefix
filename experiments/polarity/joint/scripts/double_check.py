@@ -40,6 +40,28 @@ def calibration(tag,n):
    close(z['loss'],loss[j,f,k]);close(z['fs'],raw['F'][f]);close(z['gain'],raw['gain'][k])
  print(tag,'independent search',loss.size*n,'grid entries,',32*n,'start points PASS')
 def arithmetic(tag,n):
+ cross=get(tag+'_transitions')
+ assert len(cross)==8*n
+ sums={x['event']:x for x in get('paired') if x['model']==tag}
+ assert set(sums)=={'added','removed','clear','common'}
+ for event,row in sums.items():
+  close(row['count'],sum(int(x[event]) for x in cross))
+  close(row['mean_mass'],statistics.fmean(float(x[event+'_mass']) for x in cross))
+ for arm,y in [('base','removed'),('fixed','added')]:
+  data=[x for x in get(tag+'_local') if x['arm']==arm]
+  assert sum(int(x['clips']) for x in data)==int(sums[y]['count'])+int(sums['common']['count'])
+  close(statistics.fmean(float(x['mass']) for x in data), float(sums[y]['mean_mass'])+float(sums['common']['mean_mass']))
+ print(tag,'paired ADC accounting PASS')
+ table=[r for r in get('factorial') if r['model']==tag]
+ raw=get(tag+'_factorial')
+ assert len(table)==4 and len(raw)==32*n
+ for r in table:
+  sub=[y for y in raw if (y['mask'],y['scale'])==(r['mask'],r['scale'])]
+  assert len({(y['window'],y['group']) for y in sub})==len(sub)==8*n
+  for k,key in [('clip','clips'),('score','score'),('mass','mass'),('mse','mse')]:
+   den=sum(int(y['rows']) for y in sub) if k in ('clip','score') else len(sub)
+   close(r[k],math.fsum(float(y[key]) for y in sub)/den)
+ print(tag,'factorial substitution PASS')
  # Independent aggregation using one dictionary per title, without the primary stats helpers.
  local=defaultdict(list);dec=defaultdict(list)
  for r in get(tag+'_local'):local[r['window'],r['arm']].append(r)
