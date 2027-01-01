@@ -1,0 +1,148 @@
+\section{Results}
+\subsection{The Per-Score Limit}
+At the Base settings the solver classified 9,175,040 active scores in Qwen and 7,372,800 in SmolLM2. Of 749,172 and 849,489 clipped scores, respectively, 230,931 and 277,702 admit no safe assignment. Thus, even a separate word per score could remove at most 69.18\% and 67.31\% of these events. A common word faces the additional constraint of compatible splits across scores.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.95\textwidth]{limits.pdf}
+\caption{Nominal forced fraction of all active scores (markers) and deterministic bounds (bars). Curve uncertainty is applied to the nonzero digitized samples. The second interval also permits an independent half-code offset on each of the four branches. These intervals describe admissible converter responses.}
+\label{fig:limits}
+\end{figure*}
+
+Fig.~\ref{fig:limits} shows how the limits change with the response. For Qwen the Base forced fraction of 2.52\% lies between 1.56\% and 3.94\% under digitization uncertainty alone. Adding the path offsets expands the interval to 1.13--5.34\%. For SmolLM2 the corresponding nominal value is 3.77\%, with intervals of 2.28--5.93\% and 1.66--7.70\%. The bounds concern the fixed input states and calibrated ranges. They do not predict the probability of observing a particular physical device.
+
+\subsection{Fixed-Range Intervention}\label{sec:fixed}
+Table~\ref{tab:outcomes} gives the local and decoder results. At fixed range and gain, balancing reduced clipping on all eight books in both models. The mean paired changes were $-1.80$ percentage points in Qwen and $-2.11$ in SmolLM2, with respective 95\% intervals of $[-1.92,-1.67]$ and $[-2.33,-1.89]$. Score MSE fell by 9.35\% and 22.34\%, respectively, with the same direction on every title. Each of these four eight-book comparisons gives an unadjusted two-sided sign-flip probability of 0.0078.
+
+\begin{table*}[t]
+\centering
+\caption{Held-out results at a 2,048-token prefix. Clipping is relative to all active scores. Mass is the absolute reference probability on clipped keys. Local output MSE is multiplied by $10^6$. Divergence and NLL are in nats per target.}
+\label{tab:outcomes}
+\begin{tabular*}{.97\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Model & Policy & Clips (\%) & Mass (\%) & Score MSE & Output MSE & Forward KL & NLL \\
+\midrule
+\insertrows measurements.tex
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+We matched each Base event to the same query and key under Fixed. A cleared event clips only under Base. A newly clipped event clips only under Fixed. Clipped mass decreased from 0.693\% to 0.587\% in Qwen and increased from 1.977\% to 2.228\% in SmolLM2. In Qwen, 255,938 events disappeared and 90,585 appeared. Those two sets carried 0.232\% and 0.126\% of the reference probability, respectively. In SmolLM2, 301,486 events disappeared and 145,829 appeared. Their masses were 0.524\% and 0.774\%. Thus the mean probability per newly clipped key in SmolLM2 was $3.06\times$ that of a cleared key.
+
+The net reductions of 165,353 and 155,657 events account for 31.91\% and 27.22\% of the respective per-score upper bounds on removable clips. The remaining gap includes both the common-word constraint and the choice of a quadratic objective. The experiment does not identify their individual shares. 
+
+The derivative used in (\ref{eq:w}) explains a further limitation of exposure as a predictor. Two keys with the same probability can have different value residuals, and their signed contributions can cancel.
+
+The digital hybrid gives a reference for the remaining decoder error. Its divergence from dense was 0.00995 in Qwen and 0.00725 in SmolLM2, below every analog policy in the respective model. At fixed range, balancing changed divergence from 0.01717 to 0.01881 in Qwen and from 0.01327 to 0.01092 in SmolLM2. Both paired intervals for this secondary comparison include zero.
+
+\subsection{Joint Selection and Generalization}
+Fig.~\ref{fig:transfer} compares local output error on calibration and evaluation data. Joint chose identity, balance and weighted signs in 9, 18 and 14 Qwen groups and 25, 29 and 23 SmolLM2 groups, respectively. Relative to Base, Joint necessarily achieves no higher calibration loss because Base is available in every group. The held-out contrast tests whether this additional search freedom generalizes.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.95\textwidth]{transfer.pdf}
+\caption{Change in local attention-output MSE relative to Base on each split. Negative values indicate lower error. The Random and Joint conditions evaluate 720 settings per group. Pair considers only the identity and balanced words.}
+\label{fig:transfer}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Prespecified paired changes, Joint minus Base. Intervals use books as the unit. Output MSE is scaled by $10^6$ and divergence by $10^3$.}
+\label{tab:primary}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Model & Metric & Change & 95\% interval & $p$\\
+\midrule
+Qwen & Output & $-45.18$ & $[-136.98,65.83]$ & .414\\
+& KL & $1.047$ & $[-2.357,5.059]$ & .570\\
+SmolLM2 & Output & $63.60$ & $[-52.42,209.15]$ & .484\\
+& KL & $0.578$ & $[-0.680,1.660]$ & .406\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 95\% intervals for both endpoints include zero in both models (Table~\ref{tab:primary}). Joint reduced mean local output error by 4.60\% for Qwen and increased it by 12.42\% for SmolLM2. It reduced divergence on only three of eight books in each model. Excluding \emph{The Odyssey} preserved the direction of all four primary means. The two divergence changes became $+0.00127$ and $+0.00039$ nats per target, respectively.
+
+Pair reduced mean Qwen output MSE by 8.88\%, with improvements on eight of eight books. The mean SmolLM2 change was $+0.15\%$. Pair reduced mean decoder divergence in both models, but the paired intervals for the changes spanned zero. Its mean NLL increased in both models. In Qwen, the equal-budget Random control produced a higher held-out local error than Joint. In SmolLM2 it produced a lower one. These secondary results give no basis for selecting one universal policy from the test set.
+
+\subsection{Separating Signs From Converter Settings}
+We conducted an exploratory intervention after the primary test. We retained the selected Joint signs while restoring the Base settings, then performed the reciprocal substitution. Neither step refitted any parameter. The common-state test keeps queries, keys, values and protected rows fixed. Table~\ref{tab:swap} reports all four combinations.
+
+\begin{table}[t]
+\centering
+\caption{Post-test intervention. The setting includes both full scale and gain. Output MSE is multiplied by $10^6$.}
+\label{tab:swap}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+&&\multicolumn{2}{c}{Qwen}&\multicolumn{2}{c}{SmolLM2}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Word& Setting & Clips (\%) & Output & Clips (\%) & Output\\
+\midrule
+Base & Base & 8.165 & 983.0 & 11.522 & 511.9\\
+Base & Joint & 8.936 & 984.2 & 15.035 & 561.4\\
+Joint & Base & 6.975 & 896.2 & 10.294 & 534.7\\
+Joint & Joint & 7.272 & 937.8 & 13.262 & 575.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In SmolLM2, switching to the Joint word reduces clips at either setting. Switching to the Joint setting raises them at either word. At the Joint word, the latter change adds 2.97 percentage points of clipping, more than the 1.23 points saved by changing signs at Base. Of the 77 groups, 34 received a smaller full scale, nine a larger one, and 34 retained their initial range. The digital gain follows conversion and cannot change the event. The number of forced scores rose from 277,702 to 399,500. For fixed states and response this change follows solely from the range assignment, since (\ref{eq:condition}) already allows all sign words. Qwen's corresponding increase was 2,439 scores.
+
+For each setting, the observed clips consist of forced events and events that admit at least one safe word. Keeping the Joint word fixed, changing the setting in SmolLM2 increased the observed count from 758,949 to 977,786. Of this net increase, 121,798 counts came from the change in the forced total and 97,039 from the change in the remaining total. In Qwen the increase was 27,237, of which only 2,439 came from the forced total. These are differences between category totals. An individual event can change category while remaining clipped.
+
+In the 16 path-offset combinations, Joint clipped less frequently than Base in every Qwen case and more frequently in every SmolLM2 case. The ranking of output MSE differed from the clipping ranking. Joint achieved lower output MSE at ten Qwen corners and all 16 SmolLM2 corners. The nominal zero-offset case lies inside the tested box. The corner values of output error furnish no bound on its interior because softmax and signed reconstruction permit cancellation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.94\textwidth]{exposure.pdf}
+\caption{Why fewer clips can carry more attention probability. Each marker represents one title. Moving right indicates a greater reduction in the clip count. Moving up indicates a higher mean reference probability per clipped score. Below the diagonal the count reduction dominates and total clipped mass falls. Above the diagonal total clipped mass rises. Some markers overlap.}
+\label{fig:exposure}
+\end{figure*}
+
+\subsection{Recurrence Across Three Book Sets}
+We compared the fixed-range intervention with two earlier experiments from the same project \cite{record}. We verified the sign words, ranges and gains across all groups, then reconstructed the outcomes from group and token records. The initial set used eight different titles per model, with two windows per title in Qwen and one in SmolLM2. A second set and the current set each used eight further titles common to both models, with one window per title. Within each model the three sets are disjoint. The comparison covers 32 distinct titles across the models and 58,818,560 active scores, including the current study. Each title contributes one mean per model.
+
+\begin{table}[t]
+\centering
+\caption{Number of books with a lower value under Fixed than Base. Each entry counts eight books per set and model.}
+\label{tab:panels}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Model & Set & Clip & Score & Mass & Output & KL & NLL\\
+\midrule
+Qwen & First & 8 & 8 & 8 & 4 & 8 & 4\\
+ & Second & 8 & 8 & 8 & 3 & 4 & 4\\
+ & Current & 8 & 8 & 8 & 6 & 5 & 3\\
+\midrule
+SmolLM2 & First & 8 & 8 & 0 & 2 & 4 & 4\\
+ & Second & 8 & 8 & 2 & 2 & 2 & 4\\
+ & Current & 8 & 8 & 2 & 6 & 3 & 6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:panels} shows a reduction in clipping and score MSE on every title. The number of titles with lower output MSE was 13 in Qwen and 10 in SmolLM2. Decoder divergence fell on 17 and nine, respectively. These counts are descriptive because the earlier studies informed the choice of the weighted objective. Only the current set tests Joint.
+
+\subsection{When Fewer Clips Carry More Probability}
+For a given book, let $N$ be the number of clipped scores across $Q$ query instances, and $\bar p$ the mean reference probability of these scores. The mean clipped mass is $M_{\mathrm{clip}}=N\bar p/Q$. Both policies use the same reference probabilities on the same queries. For nonempty clipping sets under Base (B) and Fixed (F), define
+\begin{equation}
+ \rho_N=\frac{N_{\rm B}}{N_{\rm F}},\qquad
+ \rho_p=\frac{\bar p_{\rm F}}{\bar p_{\rm B}},\qquad
+ \frac{M_{\mathrm{clip,F}}}{M_{\mathrm{clip,B}}}=\frac{\rho_p}{\rho_N}.
+ \label{eq:mass}
+\end{equation}
+The probability carried by clipped scores therefore rises when $\rho_p>\rho_N$. The change in $\bar p$ reflects which keys enter the clipping set. Each individual key retains its reference probability.
+
+Fig.~\ref{fig:exposure} shows that $\rho_N>1$ and $\rho_p>1$ for every title in both models. Balancing consistently left a smaller set of clipped scores with higher mean probability. The median $\rho_p$ over 24 books was 1.113 in Qwen and 1.415 in SmolLM2. The count reduction outweighed this increase on all 24 Qwen titles and four SmolLM2 titles. The ratios in (\ref{eq:mass}) use the complete clipping sets, including events that persist under both policies. The $3.06\times$ ratio in Section~\ref{sec:fixed} compares only the events that changed status in the current SmolLM2 set.
+
+\section{Discussion}
+A fixed range provides a controlled comparison of representations. Range selection changes the set of attainable unclipped scores. For example, a smaller full scale reduces the quantization step $F/15$ and may improve the reconstruction of common small partials. It also lowers the threshold in (\ref{eq:condition}), potentially making a previously correctable score impossible to repair with signs. The two effects explain why further minimizing a calibration loss need not preserve the benefit of balancing.
+
+A designer can use the clipping test to screen candidate ranges offline. Equation~(\ref{eq:threshold}) gives the range boundary for each score under a fixed response. One can reject any range whose forced fraction already exceeds the allowed total clipping rate. The surviving candidates still require a common word. Equation~(\ref{eq:mass}) then identifies candidates that reduce the clip count while increasing the probability on clipped keys. Local output error and decoder divergence require separate evaluation.
+
+The sign assignment affects a receiver that digitizes the four unsigned partials before signed reconstruction. If an ideal receiver subtracts the two product classes and digitizes the exact signed sum, that sum is invariant under the same assignment. The applicable circuit boundary is therefore the location of the first nonlinear or range-limited operation. The evaluation assumes a common nominal response and access to the selected ranges. The offset experiment covers a specified deterministic interval. Device noise, reference settling and correlated path mismatch would require circuit characterization. For sign-magnitude inputs, one XOR per channel applies the stored sign. A two's-complement interface would also require magnitude handling. The timing and energy of a complete prefix-serving system also depend on memory programming and data movement. The reported counts give no system throughput estimate.
+
+The primary experiment covers two small pretrained models at a single prefix length, with 128 scored targets per model. The number of dot products determines the resolution of the event counts. The uncertainty estimates use eight paired books per model. Larger-model and longer-context conclusions require corresponding decoder measurements.
+
+\section{Conclusion}
+The sign of each product restricts it to a pair of conversion paths. This constraint yields an exact test for unavoidable clipping of a single score and a lower bound for any sign word shared across queries. Fixed-range balancing reduced clipping and score MSE on all 24 titles per model. The clipped scores carried higher mean probability on every title. This concentration outweighed the reduction in clip count on 20 SmolLM2 titles and no Qwen titles. Joint selection reduced calibration error, yet neither model showed a reliable gain in next-token fidelity. The results support screening ranges for forced events, then evaluating the resulting sign assignment with attention probabilities and propagated decoder errors.
