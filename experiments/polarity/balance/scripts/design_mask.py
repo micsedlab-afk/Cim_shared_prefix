@@ -33,15 +33,15 @@ def inp(tag,x,j):
  su=(q.reshape(-1,r,L,64)@k.float().reshape(-1,1,L,64).transpose(-1,-2))/8
  su=su.masked_fill(t.ones(L,L,dtype=t.bool).triu(1),float('-inf')).reshape(-1,r*L,L)
  return q,su,v.float().reshape(-1,L,64)
-def teacher(tag,train):
+def teacher(tag,train,probe=None):
  load(tag);layers,h,r,mod=shape(tag);pre=basis(tag)
  assert sum(P if blocks(tag,g)is None else len(blocks(tag,g))for g in range(layers*h))==layers*h*P//6
- seqs=windows(tag,train)
+ seqs=windows(tag,train) if probe is None else list(probe)
  for start in range(0,len(seqs),8):
   batch=seqs[start:start+8];names=[n for n,_ in batch]
   ids=[];kk=[];vv=[]
   for n,s in batch:
-   a,k,v=t.load(root(tag,train)/(n+'.pt'),weights_only=True);assert t.equal(s,a)
+   a,k,v=t.load((root(tag,train) if probe is None else B)/(n+'.pt'),weights_only=True);assert t.equal(s,a)
    ids.append(s[P:P+16]);kk.append(k);vv.append(v)
   x=mod.emb(t.stack(ids))
   for j in range(layers):
