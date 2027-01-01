@@ -68,3 +68,18 @@ The descriptive analysis in scripts/three_panels.py was added after the primary 
 | NLL | 11/24 | 14/24 |
 
 See results/panel_books.csv and results/panels.csv. The current panel appears once in these counts. Only the current panel evaluates Joint. Earlier observations informed the current design. No pooled significance test was performed.
+
+## Probability per clipped score
+
+This descriptive analysis uses the same fixed-range intervention and the same book pairs as panels.csv. It examines the complete clipped sets. The removed and added events in paired.csv are different subsets.
+
+For a book with Q query instances, N clipped scores and mean clipped mass M per query, the mean probability of a clipped score is Q M / N. Define x as the Base count divided by the Fixed count and y as the Fixed mean probability per clip divided by the Base mean. Then Fixed mass divided by Base mass is y / x. A decrease in total mass requires y below x. The probabilities come from the common exact rotated reference, including protected keys and the causal suffix in the denominator.
+
+Both models had fewer clips and higher probability per clipped score on every title. The median y was 1.113 in Qwen and 1.415 in SmolLM2. Total mass increased on 0 and 20 titles, respectively. These paired observations describe existing data. The per-score probability is a conditional mean and does not determine the error after the value product or decoder.
+
+The offline audit also regenerates exposure.csv and exposure_summary.csv. A separate decimal-arithmetic calculation checks each record against the original group data in the three sets. Both commands run from experiments/polarity.
+
+```bash
+python joint/scripts/exposure.py
+python joint/scripts/check_exposure.py
+```
