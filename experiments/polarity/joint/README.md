@@ -53,3 +53,18 @@ Fixed uses the balance word at the Base converter settings. It reduced clipping 
 - The Llama files are historical controls. The 96 rows in llama_sample_arm.csv come from micsedlab-afk/shared_prefix_cim at bb476186a93e71c79ccda8bcbd7b20b572fc30a1, results/sram2llm/final_quality_scalar/sample_arm_n8.csv. The twelve reference comparisons use results/quality/llama_causal_nll.csv at the parent revision. historical.csv recomputes contrasts from those samples. No new Llama or PG-19 evaluations are included.
 
 No trained weights, full texts, generated K/V tensors or compiled libraries are distributed in this directory.
+
+## Recurrence across three panels
+
+The descriptive analysis in scripts/three_panels.py was added after the primary test. It checks mask bits, full scales and gains against the earlier tables, reconstructs all means from group and token records and reconciles each book against the archived summaries. It uses both the earlier balance/results files and the new joint/results files. The initial sets have eight different titles per model, with two windows per Qwen title and one per SmolLM2 title. The follow-up and current sets each have eight titles shared across models and one window per title. There are 32 distinct Gutenberg IDs, 24 per model.
+
+| Books with lower values under Fixed | Qwen2.5-0.5B | SmolLM2-135M |
+|---|---:|---:|
+| Clipping | 24/24 | 24/24 |
+| Score MSE | 24/24 | 24/24 |
+| Clipped reference probability | 24/24 | 4/24 |
+| Local output MSE | 13/24 | 10/24 |
+| Forward decoder KL | 17/24 | 9/24 |
+| NLL | 11/24 | 14/24 |
+
+See results/panel_books.csv and results/panels.csv. The current panel appears once in these counts. Only the current panel evaluates Joint. Earlier observations informed the current design. No pooled significance test was performed.

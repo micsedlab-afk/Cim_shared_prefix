@@ -6,8 +6,8 @@ export PYTHONPATH="$PWD/joint/scripts:$PWD/balance/scripts:$PWD/scripts:$PWD/rai
 export CPUS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
 export SMALL="${SMALL:-$PWD/balance/build/smodel}" DATA="${DATA:-$PWD/data}"
 case "${1:-audit}" in
- audit) python joint/scripts/analyze.py;python joint/scripts/attribute.py;python joint/scripts/paired.py;;
- verify) python joint/scripts/analyze.py;python joint/scripts/attribute.py;python joint/scripts/paired.py;python joint/scripts/double_check.py;;
+ audit) python joint/scripts/analyze.py;python joint/scripts/attribute.py;python joint/scripts/paired.py;python joint/scripts/three_panels.py;;
+ verify) python joint/scripts/analyze.py;python joint/scripts/attribute.py;python joint/scripts/paired.py;python joint/scripts/three_panels.py;python joint/scripts/double_check.py;;
  fetch)
   bash run.sh fetch
   mkdir -p "$SMALL"
