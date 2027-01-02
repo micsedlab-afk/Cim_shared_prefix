@@ -18,7 +18,7 @@ for ax,t in zip(axs,'qs'):
  for i,(vals,cl) in enumerate([(means,blue),(test,brick)]):
   ax.bar(np.arange(5)+(-.18 if not i else .18),100*(np.array(vals[1:])/vals[0]-1),.35,color=cl,hatch=None if not i else '//',edgecolor='white',linewidth=.25,label=['Calibration','Held out'][i],zorder=3)
  ax.axhline(0,color='black',lw=.6,zorder=4);ax.grid(axis='y',color='0.87',lw=.5)
- ax.set_xticks(np.arange(5),['Fixed','Retuned','Pair','Joint','Random']);ax.tick_params(pad=3)
+ ax.set_xticks(np.arange(5),['Balanced','Refit','Pair','Joint','Random']);ax.tick_params(pad=3,labelsize=7.6)
  ax.set_ylim(-21,42);ax.set_yticks([-20,-10,0,10,20,30,40]);ax.set_title('(a) Qwen2.5-0.5B' if t=='q'else'(b) SmolLM2-135M',fontsize=9,pad=5)
  if t=='q':ax.set_ylabel('Output MSE change (%)');ax.legend(frameon=False,loc='upper right',ncol=2,handlelength=1.2)
 fig.savefig('transfer.pdf',bbox_inches='tight',pad_inches=.025)
@@ -33,7 +33,7 @@ for ax,t in zip(axs,'qs'):
  for j,u in enumerate(['base','joint']):
   x=np.array([0,1])+(j-.5)*.24
   y=z[u][2]
-  ax.errorbar(x,[y,y],yerr=[[y-z[u][1],y-z[u][0]],[z[u][3]-y,z[u][4]-y]],fmt=['o','s'][j],color=[blue,brick][j],capsize=4,ms=4.5,elinewidth=1.3,label=u.title())
+  ax.errorbar(x,[y,y],yerr=[[y-z[u][1],y-z[u][0]],[z[u][3]-y,z[u][4]-y]],fmt=['o','s'][j],color=[blue,brick][j],capsize=4,ms=4.5,elinewidth=1.3,label='Identity' if u=='base' else 'Joint')
  ax.grid(axis='y',color='0.87',lw=.5);ax.set_xticks([0,1],['Curve only','Curve + path offsets']);ax.set_xlim(-.48,1.48)
  ax.set_ylim(0,12);ax.set_yticks(np.arange(0,13,2))
  if t=='q':ax.set_ylabel('Forced scores (%)');ax.legend(frameon=False,ncol=2,loc='upper left',handlelength=1)
@@ -59,10 +59,10 @@ for ax,t,label in zip(axes,'qs',['(a) Qwen2.5-0.5B','(b) SmolLM2-135M']):
   ax.scatter(X,Y,s=21,marker=symbol,edgecolors=color,linewidth=.9,facecolors='none' if panel!='current' else color,label=legend,zorder=4)
  ax.set_title(label,fontsize=9.4,pad=5)
  ax.tick_params(pad=3,labelsize=8.5)
-axes[0].set_ylabel('Mean probability per clip, Fixed / Base',fontsize=8.7)
+axes[0].set_ylabel('Mean probability per clip, Balanced / Identity',fontsize=8.2)
 axes[0].text(1.145,1.75,'Higher clipped mass',fontsize=8.3,color='#263846')
 axes[1].text(1.388,1.02,'Lower clipped mass',ha='right',fontsize=8.3,color='#263846')
-fig.text(.53,.108,'Clip count, Base / Fixed',ha='center',fontsize=9)
+fig.text(.53,.108,'Clip count, Identity / Balanced',ha='center',fontsize=9)
 from matplotlib.lines import Line2D
 h,labels=axes[0].get_legend_handles_labels()
 h.append(Line2D([0],[0],ls='--',color='#2e3946',lw=1))

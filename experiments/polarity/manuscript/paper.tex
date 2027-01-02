@@ -8,7 +8,7 @@
 \let\insertrows\@@input
 \makeatother
 \begin{document}
-\title{Clipping Limits and Channel Polarity in Four-Path SRAM Compute-in-Memory Attention}
+\title{ADC Clipping Limits in Four-Path SRAM Compute-in-Memory Attention}
 \author{Andrea Fasolino, Francesco Capone, Rosalba Liguori, Luigi Di Benedetto, Alfredo Rubino, and Gian~Domenico~Licciardo%
 \thanks{The authors are with the Department of Industrial Engineering, University of Salerno, 84084 Fisciano (SA), Italy. The corresponding author is Andrea Fasolino (afasolino@unisa.it).}}
 \maketitle
@@ -20,29 +20,60 @@ Analog-to-digital conversion, attention, compute-in-memory, quantization, SRAM.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{A}{ttention} during autoregressive decoding repeatedly compares a new query with cached keys. When requests share a prefix, a single key representation must serve multiple queries. This reuse improves the efficiency of batched digital computation \cite{hydra} and permits amortization of key programming in a compute-in-memory (CIM) array. It also constrains the representations available to an analog implementation. Modifying the encoding of a resident key for each new query would incur additional writes or require multiple stored copies.
+\IEEEPARstart{A}{ttention} during decoding repeatedly compares a new query with cached keys. A shared prefix allows several requests to reuse the same keys \cite{hydra}. In an SRAM compute-in-memory (CIM) array, each key can remain in place while the queries change. This reuse creates a design constraint. The designer must select a key encoding before seeing the queries that will use it.
 
-Consider an array that converts the four unsigned components of a signed dot product separately. Multiplying one coordinate of both operands by $-1$ preserves its product. The contribution of that coordinate moves to the other converter in its sign pair. In a finite-range receiver, one encoding can saturate even when another encoding of the same products stays within range. This effect persists with a linear array response. It follows from the order of addition, conversion, and signed reconstruction.
+Consider a receiver that digitizes the four unsigned partial sums of a signed dot product separately. Its analog-to-digital converters (ADCs) have finite range. A wider range accommodates larger partial sums and increases the quantization step. The encoding offers another degree of freedom. Reversing the sign of one channel in both operands preserves its signed product and moves its contribution to a different ADC input. A sign mask stored with the array configuration can therefore change which scores clip, at a cost of one exclusive-OR (XOR) operation per sign bit.
 
-Three questions arise. For a fixed query and key, can any sign assignment avoid clipping? How much can one assignment per resident key group achieve across queries? How does the distribution of the remaining errors affect the attention output?
+The design question is \emph{how much clipping can a static key encoding prevent at a given ADC range?} A useful answer must separate three effects. Some scores exceed the range under every encoding. Other scores require incompatible encodings of the same channels. Finally, the impact of a clipped score depends on the attention probability and value of its key. A designer can use these distinctions to screen ranges before optimizing the mask.
 
-We derive an exact per-score feasibility test that preserves coupling among the key bit planes. We then derive a quadratic objective for a static sign assignment and a sensitivity-weighted extension based on the softmax derivative. A random-word control evaluates the same number of converter settings. Eight new titles test whether a smaller calibration error also improves the attention output and the next-token distribution. We then reanalyze two earlier sets to determine which effects recur across books.
+\subsection{Related Work}
+Table~\ref{tab:prior} groups prior approaches by the variable they control. Sinangil \emph{et al.} demonstrated pulsed multibit inputs, charge sharing and four-bit flash conversion in a 7-nm SRAM-CIM macro \cite{sin}. Leugering \emph{et al.} studied ADC thresholds for discrete sums \cite{cut}. RAELLA reshapes partial sums through centering and slicing \cite{raella}, and AR-PIM adjusts the number of active rows to the available range \cite{arp}. Dou \emph{et al.} combine weight inversion with comparator-cycle skipping \cite{dou}. IMC-CLINIC couples operand and ADC clipping during calibration \cite{clinic}.
 
-\subsection{Relation to Prior Work}
-Sinangil \emph{et al.} demonstrated pulsed multibit inputs, charge sharing and a four-bit flash analog-to-digital converter (ADC) in a 7-nm SRAM-CIM macro \cite{sin}. The choice of ADC range trades quantization error in the central portion of the output distribution against saturation in its tails \cite{cut}. Several approaches change that distribution. RAELLA uses centering and adaptive slicing \cite{raella}. AR-PIM uses sparsity to adjust how many inputs contribute in one cycle \cite{arp}. IMC-CLINIC jointly accounts for operand and ADC errors when selecting clipping factors \cite{clinic}.
+\begin{table*}[t]
+\centering\small
+\caption{Design choices for low-precision conversion and attention}
+\label{tab:prior}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}p{.225\textwidth}p{.325\textwidth}p{.395\textwidth}@{}}
+\toprule
+Approach & Design variable & Consequence for a cached key\\
+\midrule
+Discrete ADC design \cite{cut} & Decision levels for discrete partial sums & Changes the code assigned to a given sum.\\
+RAELLA \cite{raella} & Centering, weight slicing and input slicing & Redistributes work across conversions.\\
+AR-PIM \cite{arp} & Active rows per cycle & Adapts the sum to input sparsity.\\
+Dou \emph{et al.} \cite{dou} & Stored weight coding and conversion cycles & Uses inversion to reduce readout activity.\\
+IMC-CLINIC \cite{clinic} & Operand and ADC clipping thresholds & Couples quantization decisions during calibration.\\
+Rotations \cite{quarot,karfakis} & Transform before operand quantization & Redistributes channel magnitudes before rounding.\\
+Leroux \emph{et al.} \cite{leroux} & Device-aware analog attention & Incorporates device response into attention.\\
+Feng \emph{et al.} \cite{feng} & Selective digital KV protection & Changes which entries use the analog path.\\
+This work & One sign mask after operand quantization & Redistributes fixed integer products across four paths.\\
+\bottomrule
+\end{tabular*}
+\end{table*}
 
-Equivalent transformations provide a second design choice. QuaRot rotates hidden states to control outliers before low-precision inference \cite{quarot}. Karfakis and Gupta study centering and rotations for analog arrays \cite{karfakis}. In the present study a common rotation precedes rounding. A subsequent diagonal sign transformation leaves the integer magnitudes unchanged. This restriction lets us ask which scores saturate for \emph{every} admissible representation at a specified range.
+Equivalent transformations act at different stages. QuaRot rotates hidden states before quantization \cite{quarot}. Karfakis and Gupta study centering and rotations in analog arrays \cite{karfakis}. We apply a fixed rotation and then round the operands. A second transformation acts only on the signs of those integers. Each magnitude and each signed product stays fixed. This restriction makes it possible to enumerate the attainable pairs of partial sums.
 
-Attention introduces two constraints. First, the same key can serve many queries, so a word chosen for one score can be incompatible with another. Second, the effect of a conversion error depends on both the softmax probability and the associated value. Leroux \emph{et al.} study device-aware analog attention \cite{leroux}. Feng \emph{et al.} protect selected keys and values on a digital path \cite{feng}. We retain the same protected keys in each comparison to isolate the effect of the sign word.
+Leroux \emph{et al.} study device-aware analog attention \cite{leroux}. Feng \emph{et al.} protect selected keys and values on a digital path \cite{feng}. We hold the protected rows fixed. For the remaining keys, the same coordinate change must serve every query head that shares a key--value (KV) head. The four ADC inputs therefore depend on a single choice shared across many dot products.
+
+We test two design decisions separately. Holding the ADC range and digital gain fixed isolates the effect of the mask. Allowing all three parameters to vary tests whether a lower calibration error carries over to unseen queries. The experimental protocol \cite{record} specifies local attention error and next-token divergence as the primary outcomes for this second comparison.
+
+\subsection{Contributions and Organization}
+Section~II specifies the receiver and illustrates the effect of a sign change. Section~III derives an exact test for unavoidable clipping, including the coupling of key bit planes and uncertainty in the response. Section~IV develops a static mask from calibration data and a variant that weights each score by its effect on the attention output. Section~V defines the comparison on unseen books. Sections~VI and VII report the numerical results, digital implementation and register-transfer level (RTL) verification. Section~VIII compares the design with prior work and gives a range selection example. Section~IX concludes.
 
 \section{Four-Path Conversion}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{datapath.pdf}
+\caption{Calibration and active-key datapath. The same mask applies to a key at programming and to each query at readout. Green blocks use the modeled SRAM and ADC response. Blue blocks have separate ASAP7 layouts. Digital protected keys and suffix scores enter the normalization described in Section~V.}
+\label{fig:path}
+\end{figure*}
 \subsection{Operands and Receiver}
-Let $a,b\in\{-7,\ldots,7\}^{64}$ be the query and key integers. After rotary position encoding and a fixed signed Hadamard transform, each vector is rounded symmetrically with its maximum magnitude divided by seven as scale. Denote the two scales by $s_q,s_k$. For either operand $z$, let $z^+=\max(z,0)$ and $z^-=\max(-z,0)$ elementwise. Their exact dot product is
+Fig.~\ref{fig:path} shows the receiver. A group consists of one layer and one KV head. For each group, offline calibration determines a sign mask, ADC full scale and digital gain. The mask remains fixed for the lifetime of the stored keys.
+Let $a,b\in\{-7,\ldots,7\}^{64}$ be the query and key integers. After rotary position encoding and a fixed signed Hadamard transform, each vector is rounded symmetrically with its maximum magnitude divided by seven as scale. Denote the two scales by $s_{\mathrm{Q}},s_{\mathrm{K}}$. For either operand $z$, let $z^+=\max(z,0)$ and $z^-=\max(-z,0)$ elementwise. Their exact dot product is
 \begin{equation}
  d=(a^+)^Tb^+ +(a^-)^Tb^--(a^+)^Tb^--(a^-)^Tb^+ .
  \label{eq:dot}
 \end{equation}
-For a channel sign word $s\in\{-1,1\}^{64}$ we use $s\odot a$ and $s\odot b$. Since $s_i^2=1$, every signed product, both scales, and $d$ are preserved. For a nonzero product, flipping $s_i$ exchanges $++$ and $--$ or $+-$ and $-+$. The product sign fixes the pair.
+For a channel sign mask $s\in\{-1,1\}^{64}$ we use $s\odot a$ and $s\odot b$. Since $s_i^2=1$, every signed product, both scales, and $d$ are preserved. For a nonzero product, flipping $s_i$ exchanges $++$ and $--$ or $+-$ and $-+$. The product sign fixes the pair.
 
 For branch $(h,k)$ with $h,k\in\{+,-\}$, the count for plane $j$ is $n_j=\sum_i a_i^h\mathrm{bit}_j(b_i^k)$, where bit zero is least significant. Let $f(n)$ denote the normalized response to $n$ pulses. For the three magnitude planes, the response, raw code, and clamped code are
 \begin{align}
@@ -51,13 +82,13 @@ For branch $(h,k)$ with $h,k\in\{+,-\}$, the count for plane $j$ is $n_j=\sum_i 
  c(n)=\min\{15,r(n)\}.
  \label{eq:adc}
 \end{align}
-Here $F$ denotes full scale. A score clips if any branch has $r>15$, equivalently $u\geq 15.5F/15$. A stored code of 15 alone does not identify clipping. The reconstructed score is
+Here $F$ denotes full scale and $n=(n_0,n_1,n_2)$ collects the three plane counts for one path. A score clips if any branch has $r>15$, equivalently $u\geq 15.5F/15$. The upper bin also includes valid raw codes of 15. The reconstructed score is
 \begin{equation}
- \hat\ell=\frac{s_q s_k}{8}\frac{F\gamma}{15}
+ \hat\ell=\frac{s_{\mathrm{Q}} s_{\mathrm{K}}}{8}\frac{F\gamma}{15}
  (c_{++}+c_{--}-c_{+-}-c_{-+}),
  \label{eq:rec}
 \end{equation}
-where $\gamma$ denotes the digital gain. The scaled reference for the exact integer product is $\ell=s_q s_k d/8$.
+where $\gamma$ denotes the digital gain. The scaled reference for the exact integer product is $\ell=s_{\mathrm{Q}} s_{\mathrm{K}} d/8$.
 
 We sample the nominal curve in Fig.~16(a) of \cite{sin} at 16 points from 0 to 240 pulses, in steps of 16. Linear interpolation gives a voltage at each integer count. Dividing by $670~\mathrm{mV}/192$ expresses the response in equivalent pulse units, the units used for $F$. The pulse counts in each product class must stay within the sampled support on all three planes. We check this condition before classifying a score and round the combined response to binary32 before code conversion. The numerical evaluation assumes four separate conversions, a common nominal response and selectable ranges. A receiver subtracting sign components before digitization has a different clipping condition.
 
@@ -80,14 +111,14 @@ Let $T=\sum_i w_i$ in that class and let $\mathcal{S}$ denote its set of attaina
 \end{equation}
 For a monotone response, every assignment is safe if and only if $u(T)<\theta$ for both classes.
 
-\emph{Proof.} Each nonzero channel contributes to exactly one branch of its class. Its sign can be chosen independently, so every subset determines an attainable split $(t,T-t)$ and every split induced by a sign word is of this form. The classes occupy disjoint coordinates, so the two successful splits can be combined. Monotonicity bounds each branch by $u(T)$, attained by sending every channel of that class to one branch. This proves both statements.\hfill$\square$
+\emph{Proof.} Each nonzero channel contributes to exactly one branch of its class. Its sign can be chosen independently, so every subset determines an attainable split $(t,T-t)$ and every split induced by a sign mask is of this form. The classes occupy disjoint coordinates, so the two successful splits can be combined. Monotonicity bounds each branch by $u(T)$, attained by sending every channel of that class to one branch. \hfill$\square$
 
-Testing the three counts independently would admit splits that cannot be implemented. For example, a key magnitude of five contributes to bits zero and two simultaneously. The solver groups channels by the seven nonzero magnitudes, forms a bitset of attainable scalar sums in each group, and assigns each sum to all its set bits. A table indexed by the first two counts gives the largest safe third count. Search first checks a relaxation that permits independent plane splits. An infeasible relaxation certifies forced clipping.
+Testing the counts independently would admit physically inconsistent splits. For example, a key magnitude of five contributes to bits zero and two simultaneously. The solver groups channels by the seven nonzero magnitudes, forms a bitset of attainable scalar sums in each group, and assigns each sum to all its set bits. A table indexed by the first two counts gives the largest safe third count. Search first checks a relaxation that permits independent plane splits. An infeasible relaxation certifies forced clipping.
 
-When enumeration exceeds its work limit, an exact dynamic program maintains a bitset of reachable third counts at each pair of lower counts. Including a channel adds its first two entries to the indices and shifts the bitset by its third entry. Descending updates use each channel at most once. At the support limit $C=240$, the state requires at most $(C+1)^3$ bits before packing overhead. This solver is an offline diagnostic.
+When the fast search reaches its enumeration limit, an exact dynamic program maintains a bitset of reachable third counts at each pair of lower counts. Including a channel adds its first two entries to the indices and shifts the bitset by its third entry. Descending updates use each channel at most once. At the support limit $C=240$, the state requires at most $(C+1)^3$ bits before packing overhead. This solver is an offline diagnostic.
 
-\subsection{A Strict Gap Under Shared Storage}
-We call a score forced if every sign assignment clips it. The forced count is a lower bound on the number of clips for any one static word. Equality need not hold. At $F=96$, four products with both magnitudes equal to seven require a two--two split. Consider two dots, each with $a=b$. In the first, the four signs are positive. In the second, only the first coordinate is negative. Each dot admits six safe assignments on the four active coordinates. Changing one sign breaks any two--two split, so the safe sets are disjoint. A static word must clip at least one dot even though the per-score lower bound is zero.
+\subsection{Sharing a Mask Across Scores}
+We call a score \emph{forced} if every sign assignment clips it. The forced count is a lower bound on the number of clips for any one static mask. The following example gives a strict gap. At $F=96$, four products with both magnitudes equal to seven require a two--two split. Consider two dot products, each with $a=b$. In the first, the four signs are positive. In the second, only the first coordinate is negative. Each admits six safe assignments on the four active coordinates. Changing one sign breaks any two--two split, so the safe sets are disjoint. A static mask must clip at least one score. The per-score lower bound is zero.
 
 For a fixed nominal response, the same test gives a minimum range requirement. Let $c$ index the two product signs, and write $T_c$ and $\mathcal S_c$ for the corresponding totals and subset sums. For each score define
 \begin{equation}
@@ -95,7 +126,9 @@ For a fixed nominal response, the same test gives a minimum range requirement. L
  \max\{u(t),u(T_c-t)\}.
  \label{eq:threshold}
 \end{equation}
-By (\ref{eq:condition}), the score is forced precisely when $F\leq F_*$. Equality clips under the stated rounding rule. Therefore, for a group of scores, counting thresholds at or above a proposed range gives a lower bound on the number of clips for every common word. A designer can reject a range as soon as this count exceeds the allowed number of clips. Passing the test still requires checking the common word.
+By (\ref{eq:condition}), the score is forced precisely when $F\leq F_*$. Equality clips under the stated rounding rule. Therefore, for a group of scores, counting thresholds at or above a proposed range gives a lower bound on the number of clips for every common mask. A designer can reject a range as soon as this count exceeds the allowed number of clips. Passing the test still requires checking the common mask.
+
+More generally, let $\mathcal A_i$ denote the masks that keep score $i$ within range. If a pair of individually feasible scores has disjoint sets $\mathcal A_i$, any common mask clips at least one of the two. For $D$ such pairs with no score in more than one pair, the shared-mask lower bound increases from $N_{\rm forced}$ to $N_{\rm forced}+D$. The example above has $D=1$. The numerical results below use the per-score bound.
 
 \subsection{Perturbation Bounds}
 Suppose each nonzero sample of the digitized curve lies between two monotone envelopes $f_-$ and $f_+$. A branch offset $\delta$ in code units adds to $15u/F$ before rounding. Let $\mathcal F(f,\delta)$ denote the set of forced scores, using a common offset on every path. For offsets bounded in magnitude by $h$, the actual forced set satisfies
@@ -107,8 +140,9 @@ Suppose each nonzero sample of the digitized curve lies between two monotone env
 For every assignment, the extreme responses bracket each branch code. Taking the union over branches and the intersection over assignments preserves these inclusions. This argument also permits unequal path offsets within the specified interval.
 
 \section{Static Sign Selection}
-\subsection{Balancing Unsigned Partials}
-For one dot, define
+\subsection{Balancing Unsigned Partial Sums}
+The exact test permits a different mask for each score. A stored key fixes the mask for subsequent queries. We now derive a loss that can be minimized over those queries using a single $64\times64$ matrix.
+Let $P_1,\ldots,P_4$ be the four unsigned dot products in (1), evaluated after applying the mask. For one query and key, define
 \begin{equation}
  x=\sum_i s_i a_i|b_i|,\qquad y=\sum_i s_i|a_i|b_i.
 \end{equation}
@@ -116,7 +150,7 @@ In linear product units the difference of the two like-sign partials is $(x+y)/2
 \begin{equation}
  \sum_{r=1}^4 P_r^2=(M^2+d^2)/4+R/2 .
 \end{equation}
-Only $R$ varies with polarity. Reducing it tends to distribute the partial sums more evenly. The identity concerns linear magnitudes and gives no guarantee of reduced error after conversion.
+Only $R$ varies with the sign mask. We minimize this imbalance in linear product units and evaluate the resulting error with the nonlinear receiver.
 
 Let $A$ and $B$ contain query and active key integers as rows for one calibration passage. Summing $R$ over every query--key pair yields $s^TG_0s$, where
 \begin{align}
@@ -126,28 +160,28 @@ Let $A$ and $B$ contain query and active key integers as rows for one calibratio
 The symbol $\odot$ denotes elementwise multiplication, and absolute values act entrywise. Summing these $64\times64$ matrices over passages avoids storing the full set of pairwise products.
 
 \subsection{Sensitivity to Attention Errors}
-For query $j$, let $p_{jk}$ denote the exact rotated reference probability of key $k$ and $o_j=\sum_k p_{jk}v_k$ its value-weighted output. The derivative of the output with respect to the scaled score is
+Let $\ell_{jk}$ denote the scaled reference score of query $j$ and key $k$, and let $v_k$ denote the corresponding value vector. Define $p_{jk}=\exp(\ell_{jk})/\sum_i\exp(\ell_{ji})$ and $o_j=\sum_k p_{jk}v_k$. The derivative of the output with respect to the scaled score is
 \begin{equation}
  \frac{\partial o_j}{\partial\ell_{jk}}=p_{jk}(v_k-o_j).
 \end{equation}
 This derivative distinguishes equally probable keys with different value vectors. We weight the imbalance by
 \begin{equation}
- W_{jk}=\left(\alpha_j\beta_k/8\right)^2
+ W_{jk}=\left(s_{\mathrm{Q},j}s_{\mathrm{K},k}/8\right)^2
  p_{jk}^2\norm{v_k-o_j}_2^2.
  \label{eq:w}
 \end{equation}
-Here $\alpha_j$ and $\beta_k$ denote the scales of query $j$ and key $k$. The factor before $p_{jk}^2$ converts integer product errors into score units. For $r_{jk}=a_j\odot |b_k|$ and $t_{jk}=|a_j|\odot b_k$, the weighted objective has matrix
+Here $s_{\mathrm{Q},j}$ and $s_{\mathrm{K},k}$ denote the scales of query $j$ and key $k$. The factor before $p_{jk}^2$ converts integer product errors into score units. For $r_{jk}=a_j\odot |b_k|$ and $t_{jk}=|a_j|\odot b_k$, the weighted objective has matrix
 \begin{equation}
  G_W=\frac12\sum_{j,k} W_{jk}
  (r_{jk}r_{jk}^T+t_{jk}t_{jk}^T).
 \end{equation}
-This construction uses the diagonal terms of the squared first-order sensitivity. It omits cross-key error correlations, and the imbalance itself is a proxy for conversion error. Both approximations can affect generalization. We therefore evaluate the resulting word by explicitly applying the converter and recomputing softmax and the value product.
+This construction uses the diagonal terms of the squared first-order sensitivity. It omits cross-key error correlations, and the imbalance itself is a proxy for conversion error. Both approximations can affect generalization. We therefore evaluate the resulting mask by explicitly applying the converter and recomputing softmax and the value product.
 
 \subsection{Static Mapping and Calibration}
 For either matrix $G$, flipping coordinate $i$ changes $s^TGs$ by
 $-4s_i\sum_{k\ne i}G_{ik}s_k$. We apply the most negative change repeatedly until no single-coordinate flip improves the objective. For each matrix we retain the lowest-cost result of 32 starts, including identity. We fix the first bit to $+1$ by global complementation under the nominal symmetric transfer. The method finds a local minimum. Per-score feasibility in (\ref{eq:condition}) remains exact.
 
-Table~\ref{tab:arms} summarizes the six converter policies. For each candidate word in the search, we evaluate 24 full scales from 96 to 288 and ten gains from 0.94 to 1.12 in increments of 0.02. We minimize mean squared error (MSE) of the attention output relative to the exact rotated Q4/K4 reference. Calibration uses complete softmax normalization including protected rows and the causal suffix. Each layer and key--value (KV) head receives a single word, range and gain. The active keys receive the sign word once, when stored. Each incoming query receives the same word on the analog path. Protected keys use the original query. The four conversions and the resident payload are unchanged. Sign storage requires eight bytes per active group.
+Table~\ref{tab:arms} summarizes the six converter policies. Table~\ref{tab:alg} gives the calibration procedure. For each candidate mask in the search, we evaluate 24 full scales from 96 to 288 and ten gains from 0.94 to 1.12 in increments of 0.02. We minimize mean squared error (MSE) of the attention output relative to exact integer dot products of the rotated four-bit queries and keys (Q4/K4). Calibration uses complete softmax normalization including protected rows and the causal suffix. Each group receives one mask, range and gain. The active keys receive the sign mask once, when stored. Each incoming query receives the same mask on the analog path. Protected keys use the original query. The mask preserves the number of conversions and the size of the stored key. Sign storage requires eight bytes per active group.
 
 \begin{table}[t]
 \caption{Calibration and test conditions per active group}
@@ -155,23 +189,42 @@ Table~\ref{tab:arms} summarizes the six converter policies. For each candidate w
 \centering
 \begin{tabular}{@{}lll@{}}
 \toprule
-Condition& Candidate words & Range and gain\\
+Condition& Candidate masks & Range and gain\\
 \midrule
-Base & Identity & Fitted to identity\\
-Fixed & Balance & Copied from Base\\
-Retuned & Balance & Fitted to balance\\
-Pair & Identity, balance & Best of 480 settings\\
+Identity & All $+1$ & Fitted to identity\\
+Balanced & Minimize $s^TG_0s$ & Identity setting\\
+Refit & Same as Balanced & Fit to this mask\\
+Pair & Identity, Balanced & Best of 480 settings\\
 Joint & Pair plus weighted & Best of 720 settings\\
 Random & Identity, two random & Best of 720 settings\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Experimental Method}
-\subsection{Model and Data}
-We evaluate Qwen2.5-0.5B and SmolLM2-135M base checkpoints \cite{qwen,smol}. A group comprises one layer and one KV head. Qwen has $24\times2$ groups and seven query heads per KV head. SmolLM2 has $30\times3$ groups and three query heads per KV head. Both models have head dimension 64. Each group uses one signed Hadamard transform across all conditions. Qwen uses the previously calibrated transforms \cite{record}. SmolLM2 uses one fixed transform.
+\begin{table}[t]
+\centering
+\caption{Offline procedure for one layer and KV head}
+\label{tab:alg}
+\begin{tabular}{@{}p{.115\columnwidth}p{.80\columnwidth}@{}}
+\toprule
+Input & Calibration queries, keys, values, protected rows and the nominal response $f$.\\
+\midrule
+1 & Rotate and quantize queries and keys. Compute the reference attention probabilities and outputs.\\
+2 & Accumulate $G_0$ and $G_W$ over calibration passages. Run 32 starts of coordinate descent per matrix.\\
+3 & Form the candidate set in Table~\ref{tab:arms}. For each mask, convert all four partial sums at each trial range and apply each gain.\\
+4 & Recompute attention with protected rows and the suffix. Average the squared output error over calibration queries and coordinates.\\
+5 & Retain the lowest-error setting allowed by the policy. For Balanced, copy the Identity range and gain.\\
+\midrule
+Output & Store the selected mask, full scale $F$ and gain $\gamma$ for reuse on every new query.\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-A dense causal prefill supplies 2,048 prefix tokens. The FP16 reserve contains one sixth of all prefix rows. In Qwen, groups 0, 1, 3, 4, 5, 7, and 16 remain entirely digital. The other 41 groups protect the initial four and most recent 45 or 46 prefix rows. SmolLM2 protects the first 13 groups and the first four and last 49 or 50 rows in the remaining 77 groups. The words occupy 328 and 616 bytes, respectively. Full scale and gain require separate configuration.
+\section{Experimental Methods}
+\subsection{Model and Data}
+We evaluate Qwen2.5-0.5B and SmolLM2-135M base checkpoints \cite{qwen,smol}. Qwen has $24\times2$ groups and seven query heads per KV head. SmolLM2 has $30\times3$ groups and three query heads per KV head. Both models have head dimension 64. Each group uses one signed Hadamard transform across all conditions. Qwen uses the previously calibrated transforms \cite{record}. SmolLM2 uses one fixed transform.
+
+A dense causal prefill supplies 2,048 prefix tokens. The digital path holds one sixth of all prefix rows in half precision (FP16). We call these rows protected and the remaining rows active. In Qwen, groups 0, 1, 3, 4, 5, 7, and 16 remain entirely digital. The other 41 groups protect the initial four and most recent 45 or 46 prefix rows. SmolLM2 protects the first 13 groups and the first four and last 49 or 50 rows in the remaining 77 groups. The masks occupy 328 and 616 bytes, respectively. Full scale and gain require separate configuration.
 
 Calibration uses four excerpts each from \emph{Pride and Prejudice} and \emph{Moby-Dick}. The evaluation set consists of eight additional Project Gutenberg works \cite{gutenberg}, each tokenized separately for the two models. We take one window per work at token offset 12,288 from the start marker. We fixed the titles, offsets, conditions and primary contrasts before computing the test scores \cite{record}. A refreshed copy of \emph{The Odyssey} differed in file digest from the first download. We report the effect of excluding this work.
 
@@ -180,16 +233,16 @@ In the local experiment we evaluate continuation positions 0 and 8 for every que
 
 The decoder experiment propagates all layers for 16 teacher-forced continuation inputs per book. In every hybrid condition, the digital path stores scaled scores as signed 16-bit integers. A per-query shift controls the representable range. The path subtracts a local maximum in each half of the 2,048-key prefix, interpolates the exponential from a lookup table and shares an exponent across groups of up to six adjacent weights. Values are quantized symmetrically to eight bits per channel. The two weighted sums and denominators are rescaled to a common maximum and merged with the protected rows and the suffix. The recorded diagnostics show zero digital score overflows and zero upper-limit violations for the scale coefficients.
 
-The dense control uses floating-point attention with a half-precision prefix cache. The digital hybrid replaces the four conversions with the exact signed integer dot product and retains fixed-point score processing. It provides a reference for the error introduced by quantized operands and digital processing. We compare each output distribution with dense attention using forward Kullback--Leibler divergence $D_{\rm KL}(p_{\rm dense}\Vert p_{\rm arm})$. Negative log-likelihood (NLL) measures the loss of the observed next token.
+The dense control uses floating-point attention with a half-precision prefix cache. The digital hybrid replaces the four conversions with the exact signed integer dot product and retains fixed-point score processing. It provides a reference for the error introduced by quantized operands and digital processing. We compare each output distribution with dense attention using forward Kullback--Leibler divergence $D_{\rm KL}(p_{\rm dense}\Vert p_{\rm policy})$. Negative log-likelihood (NLL) measures the loss of the observed next token.
 
-The same group word serves all queries in all eight books. Each passage tests this fixed encoding across continuation positions. We evaluate numerical fidelity with teacher forcing. The experiment does not model concurrent request scheduling.
+The same group mask serves every query in all eight books. The local comparison uses identical queries across policies. In the decoder comparison, errors from earlier layers also change the queries in later layers. 
 
-The two prespecified endpoints are paired changes from Base to Joint in local output MSE and decoder divergence. We aggregate by book within each model. We use 50,000 paired whole-book bootstrap draws for percentile intervals and all 256 sign patterns for the two-sided paired sign-flip statistic. The latter assumes symmetric differences under the null. The two models share titles. Comparisons across policies and perturbations are descriptive, without multiplicity adjustment.
+The two prespecified endpoints are paired changes from Identity to Joint in local output MSE and decoder divergence. We aggregate by book within each model. We use 50,000 paired whole-book bootstrap draws for percentile intervals and all 256 sign patterns for the two-sided paired sign-flip statistic. The latter assumes symmetric differences under the null. The two models share titles. The remaining policy comparisons, cross-set analysis, attribution and hardware replay are descriptive. The reported probabilities are unadjusted.
 
 \subsection{Circuit Assumptions and Checks}
-We apply a $\pm4.2$-mV uncertainty to each nonzero sample of the digitized response, corresponding to approximately 1.5 vertical pixels at the extraction resolution. We separately test a fixed offset of $\pm0.5$ code per branch, including all 16 sign combinations at nominal response. These are deterministic stress conditions. The source curve provides no probability distribution for mismatch.
+We apply a $\pm4.2$-mV uncertainty to each nonzero sample of the digitized response, corresponding to approximately 1.5 vertical pixels at the extraction resolution. We separately test a fixed offset of $\pm0.5$ code per branch, including all 16 sign combinations at nominal response. We use these deterministic limits to assess sensitivity to the sampled curve and branch offsets.
 
-We verified the fast partition test and the dynamic program against independent enumeration on 6,400 sparse instances with 11 nonzero channels. Global complement symmetry leaves 1,024 assignments per instance for common offsets, or 6,553,600 assignments in total. The enumeration spans the nominal and perturbed cases. We also independently recomputed the weighted matrix, branch counts and output errors for a selected group in each model. We checked all 141,600 stored grid losses for candidate selection and reran the weighted optimization from the archived matrices. A separate integer implementation reconstructed the Base and Fixed clipping sets on all held-out groups.
+We verified the fast partition test and the dynamic program against independent enumeration on 6,400 sparse instances with 11 nonzero channels. Global complement symmetry leaves 1,024 assignments per instance for common offsets, or 6,553,600 assignments in total. The enumeration spans the nominal and perturbed cases. We also independently recomputed the weighted matrix, branch counts and output errors for a selected group in each model. We checked all 141,600 stored grid losses for candidate selection and reran the weighted optimization from the archived matrices. A separate integer implementation reconstructed the Identity and Balanced clipping sets on all held-out groups.
 \input{results}
 \section*{Acknowledgment}
 OpenAI ChatGPT and Codex assisted with drafting and editing the manuscript, implementing the numerical experiments and verification scripts, and preparing figures from the recorded results.

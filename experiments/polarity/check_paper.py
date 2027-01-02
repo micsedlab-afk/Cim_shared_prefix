@@ -64,7 +64,7 @@ def report():
   assert total(select(swaps,mask='joint',scale='base'),'clips')==clipX
   assert total(select(swaps,mask='joint',scale='joint'),'clips')==clipY
   delta=clipY-clipX
-  print(t,'Fixed relative changes and lower bound',ratios,'range contribution',delta,'forced',jointF-forced,'other',delta-(jointF-forced))
+  print(t,'Balanced relative changes and lower bound',ratios,'range contribution',delta,'forced',jointF-forced,'other',delta-(jointF-forced))
   for mask,scale in itertools.product(['base','joint'],repeat=2):
    g=select(swaps,mask=mask,scale=scale)
    assert f"{100*total(g,'clips')/N:.3f}&{1e6*mean(g,'mse'):.1f}" in flat(txt)
@@ -78,7 +78,7 @@ def report():
    seen=[a+b for a,b in zip(seen,vals)]
    allclips+=int(z[0]['scores'])
   assert seen==nlower
-  print(t,'fixed intervention, lower among 24 titles',seen)
+  print(t,'Balanced at fixed range, lower among 24 titles',seen)
  assert allclips==58818560
- print('Tables II to V and numerical examples checked')
+ print('Numerical tables and examples checked')
 if __name__=='__main__':verify_release();examples();report()
